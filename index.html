@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find me</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ff5a1f">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23ff5a1f'/%3E%3Cpath d='M12 4a5.700 5.700 0 0 0-5.700 5.600C6.300 13.500 12 20 12 20s5.700-6.500 5.700-10.400A5.700 5.700 0 0 0 12 4zm0 7.600a2 2 0 1 1 0-4 2 2 0 0 1 0 4z' fill='%231b0c05'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#ff5a1f;color:#1b0c05;font:18px/1.5 system-ui,sans-serif;display:grid;align-content:center;padding:24px}
+main{max-width:480px;width:100%;margin:0 auto}
+h1{font-size:44px;font-weight:900;line-height:1.05;letter-spacing:-.02em;margin:0 0 10px}
+p{margin:0 0 18px}
+a,button{display:grid;place-items:center;width:100%;min-height:56px;border:2px solid #1b0c05;border-radius:14px;background:#1b0c05;color:#fff;font:800 18px system-ui,sans-serif;text-decoration:none;margin-top:10px;cursor:pointer}
+a.alt{background:none;color:#1b0c05}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="h">Finding you</h1>
+  <p id="p" role="status">If your browser asks, allow this page to use your location.</p>
+  <button id="go" hidden>Try again</button>
+  <a id="out" class="alt" href="https://claude.ai/artifact/C8dVqZbp5Sgju9VgRid95A">Open Out now without my location</a>
+</main>
+<script>
+// Reads the phone's location, turns it into an area name and passes only that name to Out now.
+// Nothing is stored here.
+const OUT='https://claude.ai/artifact/C8dVqZbp5Sgju9VgRid95A';
+const $=id=>document.getElementById(id);
+const slug=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function stop(title,text){$('h').textContent=title;$('p').textContent=text;$('go').hidden=false}
+function find(){
+  $('go').hidden=true;$('h').textContent='Finding you';
+  $('p').textContent='If your browser asks, allow this page to use your location.';
+  if(!navigator.geolocation)return stop('No location here',"This browser can't share your location.");
+  navigator.geolocation.getCurrentPosition(async({coords})=>{
+    $('p').textContent='Got it. Looking up the area name.';
+    try{
+      // Rounded to about 100 m before the lookup.
+      const q=new URLSearchParams({latitude:coords.latitude.toFixed(3),longitude:coords.longitude.toFixed(3),localityLanguage:'en'});
+      const r=await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?'+q,{signal:AbortSignal.timeout(12000)});
+      if(!r.ok)throw 0;
+      const d=await r.json(),city=slug(d.city||d.locality||d.principalSubdivision),area=slug(d.locality)||city;
+      if(!city)throw 0;
+      const url=`${OUT}#near-${area}--${city}--${slug(d.countryCode)||'xx'}--${Math.floor(Date.now()/60000).toString(36)}`;
+      $('h').textContent=d.locality||d.city;$('p').textContent='Opening Out now.';
+      $('out').href=url;$('out').textContent='Open Out now';$('out').className='';
+      location.replace(url);
+    }catch{stop("Couldn't get the area name",'Check your connection and try again.')}
+  },e=>e.code===1?stop('Location is blocked',"Allow location for this page in your browser's site settings, then try again."):stop("Couldn't find you",'Check that location is switched on for your device, then try again.'),
+  {enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+}
+$('go').onclick=find;
+find();
+</script>
+</body>
+</html>
