@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Find me</title>
+<title>Out now</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ff5a1f">
 <meta name="referrer" content="no-referrer">
@@ -53,7 +53,7 @@ function find(){
       location.replace(url);
     }catch{stop("Couldn't get the area name",'Check your connection and try again.')}
   },e=>e.code===1?stop('Location is blocked',"Allow location for this page in your browser's site settings, then try again."):stop("Couldn't find you",'Check that location is switched on for your device, then try again.'),
-  {enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+  {enableHighAccuracy:false,timeout:15000,maximumAge:120000});
 }
 $('go').onclick=find;
 find();
